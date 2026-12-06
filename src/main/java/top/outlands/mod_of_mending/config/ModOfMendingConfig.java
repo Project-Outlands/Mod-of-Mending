@@ -74,7 +74,10 @@ public class ModOfMendingConfig {
         "com.github.alexthe666.iceandfire.event.EventNewMenu",
         "org.eientei.gtce2oc.GTCE2OC",
         "com.hbm.lib.Library",
-        "net.malisis.core.asm.AsmUtils"
+        "net.malisis.core.asm.AsmUtils",
+        // End Reborn swaps the title panorama of the main menu by writing GuiMainMenu's static final field
+        // through reflection, which the JDK refuses since Java 12
+        "endreborn.utils.EndHelper"
     };
 
     @Config.Comment("""

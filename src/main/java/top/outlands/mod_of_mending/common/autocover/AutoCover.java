@@ -111,8 +111,15 @@ public final class AutoCover {
             CrashRule.auto("uri_not_hierarchical", "URL.toURI is not hierarchical",
                     d -> d.is("IllegalArgumentException") && d.says("URI is not hierarchical"),
                     UniversalPatch.CODE_SOURCE),
+            // The JDK words the refusal of a write to a final field in two ways: "Can not set final ..." from the
+            // old accessors, and "final field has no write access: ..." since Java 12, where the refusal is
+            // raised inside the JDK's own accessor factory. That factory cannot let the checked exception out,
+            // so the mod only sees an InternalError that carries the IllegalAccessException as its message and
+            // as its cause. A crash report keeps the wrapper and the message, so the message is what has to be
+            // matched here - the exception type alone does not survive the trip through the report.
             CrashRule.auto("final_field_write", "reflective write to a final field",
-                    d -> d.is("IllegalAccessException") && d.says("Can not set") && d.says("final"),
+                    d -> (d.is("IllegalAccessException") && d.says("Can not set") && d.says("final"))
+                            || d.says("field has no write access"),
                     UniversalPatch.REFLECTION),
             CrashRule.auto("scriptengine_null", "ScriptEngineManager returned no engine",
                     d -> d.is("NullPointerException"),
