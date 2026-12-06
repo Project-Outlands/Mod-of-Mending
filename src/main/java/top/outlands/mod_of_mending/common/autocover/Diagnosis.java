@@ -110,6 +110,11 @@ public final class Diagnosis {
         return false;
     }
 
+    /** Messages of the throwable and its causes, outermost first, never {@code null}. */
+    public List<String> messages() {
+        return Collections.unmodifiableList(messages);
+    }
+
     public String missingClass() {
         return missingClass;
     }

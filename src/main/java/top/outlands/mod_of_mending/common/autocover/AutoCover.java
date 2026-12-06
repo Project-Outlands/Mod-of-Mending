@@ -35,7 +35,9 @@ import java.util.regex.Pattern;
  * <p>The universal patches are semantics-free bytecode rewrites driven by class name lists, so "covering" a crash is
  * just "put this class in that list". Which list is decided by the shape of the crash, which class is decided by
  * running the patch' own transformer over the raw bytes of the frames in the stack: only a class whose bytes really
- * change is added, which is what keeps this from being guesswork.
+ * change is added, which is what keeps this from being guesswork. A shape whose message names the class to patch
+ * cannot be read from the stack at all - the class is the subject of the crash, not one of its frames - so such a
+ * rule hands the class over itself, and the same transformer still has to prove that it would change it.
  *
  * <p>Two entry points:
  * <ul>
@@ -72,6 +74,19 @@ public final class AutoCover {
                     + "((?:[\\w$]+\\.)+[\\w$]+(?:Exception|Error|Throwable))(?:\\s*:\\s*(.*))?$");
     private static final Pattern ADD_OPENS =
             Pattern.compile("module (\\S+) does not \"?opens ([\\w.]+)\"?");
+    /**
+     * The class an "event class without a no-arg constructor" crash names.
+     *
+     * <p>openmods' network event registry instantiates every registered event class through
+     * {@code Class.getConstructor()} and the loader's event bus probes the listener list the same way, so an event
+     * class that only offers an argument-taking constructor is refused by both. The two refusals word it
+     * differently - {@code Class class <name> has no parameterless constructor} and {@code Event type <name>
+     * overrides getListenerList() but declares no public no-arg constructor} - and the class is not one of the
+     * frames, so the message is the only place it can be read from.
+     */
+    private static final Pattern NO_ARG_CONSTRUCTOR_CLASS = Pattern.compile(
+            "(?:Class (?:class )?|Event type )([\\w$.]+) "
+                    + "(?:has no parameterless constructor|overrides getListenerList)");
 
     private static final Map<Integer, String> HANDLED = new ConcurrentHashMap<>();
 
@@ -124,6 +139,13 @@ public final class AutoCover {
             CrashRule.auto("scriptengine_null", "ScriptEngineManager returned no engine",
                     d -> d.is("NullPointerException"),
                     UniversalPatch.SCRIPT_ENGINE),
+            // An event class that only has an argument-taking constructor: the registry that instantiates it and
+            // the event bus that probes it both ask for a public no-arg one and refuse the class by name.
+            CrashRule.auto("no_arg_constructor", "event class without a public no-arg constructor",
+                    d -> d.says("has no parameterless constructor")
+                            || d.says("declares no public no-arg constructor"),
+                    UniversalPatch.NO_ARG_CONSTRUCTOR,
+                    AutoCover::noArgConstructorClass),
             CrashRule.hint("inaccessible_module", "module does not open the package",
                     d -> d.is("InaccessibleObjectException"), ""),
             CrashRule.hint("illegal_access_error", "JVM level access violation",
@@ -216,7 +238,7 @@ public final class AutoCover {
                 return report(rule, diagnosis,
                         "detected, but Auto Cover is disabled in the config", null, "disabled");
             }
-            String culprit = findCulprit(diagnosis, rule.patch());
+            String culprit = findCulprit(rule, diagnosis);
             if (culprit == null) {
                 if (unverified == null) {
                     unverified = rule;
@@ -239,8 +261,8 @@ public final class AutoCover {
 
         if (unverified != null) {
             return report(unverified, diagnosis,
-                    "this shape looks like '" + unverified.id() + "', but its transformer would not rewrite any class"
-                            + " in the stack, so nothing was added", null, "unverified");
+                    "this shape looks like '" + unverified.id() + "', but the patch could not be shown to apply to"
+                            + " any class, so nothing was added", null, "unverified");
         }
         String candidate = candidate(diagnosis);
         return report(null, diagnosis, candidate.isEmpty() ? "" : "candidate: " + candidate, null, "unclassified");
@@ -321,7 +343,21 @@ public final class AutoCover {
 
     /* ------------------------------------------------------------------ culprit search */
 
-    private static String findCulprit(Diagnosis diagnosis, UniversalPatch patch) {
+    /**
+     * The class a crash has to be patched in.
+     *
+     * <p>Normally that is a frame of the stack whose bytes the patch's own transformer would really change. A shape
+     * that names its class in the message cannot be read that way: the class is the subject of the crash and not one
+     * of its frames, and a patch like "give every listed class a no-arg constructor" would rewrite almost every class
+     * in the stack, so the first frame that matches would be an arbitrary one. Such a rule names the class itself,
+     * and the transformer still has to prove that it would change that class.
+     */
+    private static String findCulprit(CrashRule rule, Diagnosis diagnosis) {
+        String named = rule.namedCulprit(diagnosis);
+        if (named != null) {
+            byte[] raw = readRawClass(named);
+            return raw != null && rule.patch().wouldRewrite(raw) ? named : null;
+        }
         Set<String> seen = new HashSet<>();
         for (StackTraceElement frame : diagnosis.frames()) {
             String className = frame.getClassName();
@@ -332,8 +368,19 @@ public final class AutoCover {
             if (raw == null) {
                 continue;
             }
-            if (patch.wouldRewrite(raw)) {
+            if (rule.patch().wouldRewrite(raw)) {
                 return className;
+            }
+        }
+        return null;
+    }
+
+    /** The event class an "event class without a no-arg constructor" crash names, or {@code null}. */
+    private static String noArgConstructorClass(Diagnosis diagnosis) {
+        for (String message : diagnosis.messages()) {
+            Matcher matcher = NO_ARG_CONSTRUCTOR_CLASS.matcher(message);
+            if (matcher.find()) {
+                return matcher.group(1);
             }
         }
         return null;
@@ -509,7 +556,7 @@ public final class AutoCover {
             if (!rule.autoAdds() || !rule.matches().test(diagnosis)) {
                 continue;
             }
-            String culprit = findCulprit(diagnosis, rule.patch());
+            String culprit = findCulprit(rule, diagnosis);
             if (culprit == null) {
                 continue;
             }
