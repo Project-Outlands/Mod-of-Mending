@@ -3,7 +3,9 @@
   "package": "top.outlands.mod_of_mending.performance.mixin",
   "compatibilityLevel": "JAVA_25",
   "plugin": "top.outlands.mod_of_mending.common.PerformanceMixinConfigPlugin",
-  "mixins": [],
+  "mixins": [
+    "thaumcraft.ThaumcraftCraftingManagerMixin"
+  ],
   "client": [],
   "server": [],
   "setSourceFile": true,

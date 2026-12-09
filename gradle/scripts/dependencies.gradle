@@ -72,6 +72,8 @@ dependencies {
     //HammerLib
     modImplementation 'curse.maven:hammer-247401:4878669'
 
+    //Thaumcraft
+    modImplementation 'curse.maven:thaumcraft-223628:2629023'
     //EnderCore
     modImplementation 'com.enderio.core:EnderCore:1.12.2-0.5.78:core'
 

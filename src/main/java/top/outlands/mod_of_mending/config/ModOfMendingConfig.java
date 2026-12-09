@@ -15,6 +15,10 @@ public class ModOfMendingConfig {
         If you are a pack maker, just enable what you need.
         """)
     public static ModPatchConfig modPatchConfig = new ModPatchConfig();
+    @Config.Comment("""
+        Patches that make a mod start faster. They do not change what a mod does, only how long it takes to get there.
+        """)
+    public static PerformanceConfig performanceConfig = new PerformanceConfig();
 
     @Config.Comment("""
         Universal patches are driven by class name lists, so covering a crash is only a matter of adding one class to

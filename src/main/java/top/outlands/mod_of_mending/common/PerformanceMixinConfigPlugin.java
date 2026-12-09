@@ -7,6 +7,8 @@ import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 
+import top.outlands.mod_of_mending.config.ModOfMendingConfig;
+
 /**
  * The config plugin of the performance mixin config: which of its mixins apply, decided by the mod they patch.
  *
@@ -28,7 +30,8 @@ public class PerformanceMixinConfigPlugin implements IMixinConfigPlugin {
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
         return switch (MixinNames.modOf(mixinClassName)) {
-            // Every performance patch gets a case here, reading its own flag out of ModOfMendingConfig.performanceConfig.
+            case "thaumcraft" -> ModOfMendingConfig.performanceConfig.indexThaumcraftRecipes
+                    && ModOfMending.isModVersion("thaumcraft", "1.12.2-6.1.BETA26");
             default -> true;
         };
     }

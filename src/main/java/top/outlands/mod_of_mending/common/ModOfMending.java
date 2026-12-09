@@ -31,6 +31,15 @@ public class ModOfMending {
         // answer a patch needs is no, and it will be asked again.
         return mod != null && new ComparableVersion(mod.getVersion()).compareTo(new ComparableVersion(version)) > 0;
     }
+
+    /**
+     * Whether the mod is installed with exactly this version, for a patch that only fits one. As with
+     * {@link #isModNewerThan}, a mod that is not registered yet is not it.
+     */
+    public static boolean isModVersion(String modid, String version) {
+        var mod = Loader.instance().getIndexedModList().get(modid);
+        return mod != null && new ComparableVersion(mod.getVersion()).compareTo(new ComparableVersion(version)) == 0;
+    }
 	
 	@Instance(Reference.MOD_ID)
 	public static ModOfMending _instance;
