@@ -31,7 +31,7 @@ public class PerformanceMixinConfigPlugin implements IMixinConfigPlugin {
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
         return switch (MixinNames.modOf(mixinClassName)) {
             case "thaumcraft" -> ModOfMendingConfig.performanceConfig.indexThaumcraftRecipes
-                    && ModOfMending.isModVersion("thaumcraft", "1.12.2-6.1.BETA26");
+                    && ModOfMending.isModVersion("thaumcraft", "6.1.BETA26");
             default -> true;
         };
     }
