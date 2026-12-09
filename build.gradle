@@ -85,7 +85,7 @@ unimined.minecraft {
         }
         loader "2026.11.28-3"
         runs.all {
-            systemProperty("outlands.dev.mixin", "${mod_id}.mixin.json")
+            systemProperty("outlands.dev.mixin", "${mod_id}.mixin.json,${mod_id}.performance.mixin.json")
             args += ['--username', minecraft_username]
             def extraArgs = extra_jvm_args
             if (extraArgs != null && !extraArgs.trim().isEmpty()) {

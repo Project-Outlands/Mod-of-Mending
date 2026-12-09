@@ -16,7 +16,8 @@
 	}],
 	"jar": {
 		"mixins": [
-			{"config": "{{ mod_id }}.mixin.json"}
+			{"config": "{{ mod_id }}.mixin.json"},
+			{"config": "{{ mod_id }}.performance.mixin.json"}
 		]
 	}
 }

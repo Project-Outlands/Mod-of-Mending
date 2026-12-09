@@ -1,6 +1,6 @@
 {
   "required": true,
-  "package": "top.outlands.mod_of_mending.mixin",
+  "package": "top.outlands.mod_of_mending.compat.mixin",
   "compatibilityLevel": "JAVA_25",
   "plugin": "top.outlands.mod_of_mending.common.ModOfMendingMixinConfigPlugin",
   "mixins": [

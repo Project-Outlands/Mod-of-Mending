@@ -2,7 +2,9 @@ package top.outlands.mod_of_mending.common;
 
 import top.outlands.mod_of_mending.config.ModOfMendingConfig;
 import top.outlands.mod_of_mending.common.autocover.AutoCover;
-import top.outlands.mod_of_mending.transformer.tfcmedical.CommonRegistrar$Transformer;
+import top.outlands.mod_of_mending.compat.TransformerHelper;
+import top.outlands.mod_of_mending.compat.transformer.tfcmedical.CommonRegistrar$Transformer;
+import top.outlands.mod_of_mending.performance.PerformancePatches;
 import net.minecraft.launchwrapper.Launch;
 import net.minecraftforge.common.config.ConfigManager;
 import net.minecraftforge.fml.relauncher.IFMLLoadingPlugin;
@@ -30,6 +32,7 @@ public class ModOfMendingLoadingPlugin implements IFMLLoadingPlugin {
             injectCascadingTweak(LateBootstrapTweaker.class.getName());
         }
         TransformerHelper.registerTransformers();
+        PerformancePatches.register();
     }
 
     

@@ -1,0 +1,11 @@
+{
+  "required": true,
+  "package": "top.outlands.mod_of_mending.performance.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "plugin": "top.outlands.mod_of_mending.common.PerformanceMixinConfigPlugin",
+  "mixins": [],
+  "client": [],
+  "server": [],
+  "setSourceFile": true,
+  "minVersion": "0.8.7"
+}

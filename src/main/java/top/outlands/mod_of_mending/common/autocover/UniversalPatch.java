@@ -2,19 +2,19 @@ package top.outlands.mod_of_mending.common.autocover;
 
 import top.outlands.foundation.IExplicitTransformer;
 import top.outlands.mod_of_mending.config.ModOfMendingConfig;
-import top.outlands.mod_of_mending.transformer.universal.AddFutureCallbackTransformer;
-import top.outlands.mod_of_mending.transformer.universal.AddNoArgConstructorTransformer;
-import top.outlands.mod_of_mending.transformer.universal.ComputeIfAbsentTransformer;
-import top.outlands.mod_of_mending.transformer.universal.GetCommonSuperClassTransformer;
-import top.outlands.mod_of_mending.transformer.universal.ITweakerTransformer;
-import top.outlands.mod_of_mending.transformer.universal.MalformedUUIDTransformer;
-import top.outlands.mod_of_mending.transformer.universal.ReflectFieldTransformer;
-import top.outlands.mod_of_mending.transformer.universal.RemapLegacyLWTransformer;
-import top.outlands.mod_of_mending.transformer.universal.RemapSunReflectionTransformer;
-import top.outlands.mod_of_mending.transformer.universal.RemapTransformer;
-import top.outlands.mod_of_mending.transformer.universal.ScriptEngineTransformer;
-import top.outlands.mod_of_mending.transformer.universal.ToArrayTransformer;
-import top.outlands.mod_of_mending.transformer.universal.URLClassLoaderTransformer;
+import top.outlands.mod_of_mending.compat.transformer.universal.AddFutureCallbackTransformer;
+import top.outlands.mod_of_mending.compat.transformer.universal.AddNoArgConstructorTransformer;
+import top.outlands.mod_of_mending.compat.transformer.universal.ComputeIfAbsentTransformer;
+import top.outlands.mod_of_mending.compat.transformer.universal.GetCommonSuperClassTransformer;
+import top.outlands.mod_of_mending.compat.transformer.universal.ITweakerTransformer;
+import top.outlands.mod_of_mending.compat.transformer.universal.MalformedUUIDTransformer;
+import top.outlands.mod_of_mending.compat.transformer.universal.ReflectFieldTransformer;
+import top.outlands.mod_of_mending.compat.transformer.universal.RemapLegacyLWTransformer;
+import top.outlands.mod_of_mending.compat.transformer.universal.RemapSunReflectionTransformer;
+import top.outlands.mod_of_mending.compat.transformer.universal.RemapTransformer;
+import top.outlands.mod_of_mending.compat.transformer.universal.ScriptEngineTransformer;
+import top.outlands.mod_of_mending.compat.transformer.universal.ToArrayTransformer;
+import top.outlands.mod_of_mending.compat.transformer.universal.URLClassLoaderTransformer;
 
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.util.TraceClassVisitor;
@@ -140,10 +140,10 @@ public final class UniversalPatch {
             AddNoArgConstructorTransformer::new);
     public static final UniversalPatch MOUSE_WHEEL = new UniversalPatch(
             "Mouse.getEventDWheel() Patching List", () -> ModOfMendingConfig.mouseWheelPatchTargets,
-            () -> new top.outlands.mod_of_mending.transformer.universal.DWheelTransformer());
+            () -> new top.outlands.mod_of_mending.compat.transformer.universal.DWheelTransformer());
     public static final UniversalPatch CONNECTION = new UniversalPatch(
             "Connection Blocking List", () -> ModOfMendingConfig.nonUpdateTargets,
-            () -> new top.outlands.mod_of_mending.transformer.universal.ConnectionBlockingTransformer());
+            () -> new top.outlands.mod_of_mending.compat.transformer.universal.ConnectionBlockingTransformer());
 
     /** Every list-shaped patch, mostly for diagnostics. */
     public static final UniversalPatch[] ALL = {

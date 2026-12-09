@@ -22,7 +22,7 @@ public class ModOfMendingMixinConfigPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
-        return switch (mixinClassName.split("\\.")[4]) {
+        return switch (MixinNames.modOf(mixinClassName)) {
             case "charset" -> ModOfMendingConfig.modPatchConfig.enableCharset;
             case "xaeroplus" -> ModOfMendingConfig.modPatchConfig.enableXP;
             case "codechickenlib" ->
@@ -51,7 +51,7 @@ public class ModOfMendingMixinConfigPlugin implements IMixinConfigPlugin {
             case "patchouli" -> ModOfMendingConfig.modPatchConfig.enablePatchouli;
             case "reccomplex" ->
                 ModOfMendingConfig.modPatchConfig.enableRecurrentComplex
-                        && (!mixinClassName.equals("top.outlands.mod_of_mending.mixin.reccomplex.ParametersMixin")
+                        && (!mixinClassName.equals("top.outlands.mod_of_mending.compat.mixin.reccomplex.ParametersMixin")
                                 || SystemUtils.isJavaVersionAtLeast(JavaVersion.JAVA_22));
             case "lockdown" -> ModOfMendingConfig.modPatchConfig.enableLockdown;
             case "dissolution" -> ModOfMendingConfig.modPatchConfig.enableDissolution;
