@@ -1,4 +1,4 @@
-package top.outlands.mod_of_mending.performance.thaumcraft;
+package top.outlands.mod_of_mending.performance.mixin.thaumcraft;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -15,6 +15,8 @@ import thaumcraft.api.aspects.Aspect;
 import thaumcraft.api.aspects.AspectList;
 import thaumcraft.api.crafting.IArcaneRecipe;
 import thaumcraft.common.lib.crafting.ThaumcraftCraftingManager;
+import top.outlands.mod_of_mending.common.ModOfMending;
+import top.outlands.mod_of_mending.performance.thaumcraft.ThaumcraftRecipeIndex;
 
 /**
  * Thaumcraft's aspect generation from crafting recipes, over the recipes that make the item instead of over all of
@@ -44,8 +46,7 @@ public class ThaumcraftCraftingManagerMixin {
         AspectList ret = null;
         int value = Integer.MAX_VALUE;
 
-        for (int i = 0, n = candidates.size(); i < n; i++) {
-            IRecipe recipe = candidates.get(i);
+        for (IRecipe recipe : candidates) {
             ItemStack out = recipe.getRecipeOutput();
             if (out == null) {
                 continue;
@@ -59,7 +60,7 @@ public class ThaumcraftCraftingManagerMixin {
             try {
                 AspectList ph = getAspectsFromIngredients(recipe.getIngredients(), out, recipe, history);
                 if (recipe instanceof IArcaneRecipe arcane && arcane.getVis() > 0) {
-                    ph.add(Aspect.MAGIC, (int) (Math.sqrt(1 + arcane.getVis() / 2) / out.getCount()));
+                    ph.add(Aspect.MAGIC, (int) (Math.sqrt(1 + (double) arcane.getVis() / 2) / out.getCount()));
                 }
 
                 for (Aspect as : ph.copy().getAspects()) {
@@ -73,7 +74,7 @@ public class ThaumcraftCraftingManagerMixin {
                     value = ph.visSize();
                 }
             } catch (Exception e) {
-                e.printStackTrace();
+                ModOfMending.LOGGER.error(e);
             }
         }
 
