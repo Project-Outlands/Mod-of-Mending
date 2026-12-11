@@ -40,6 +40,8 @@ import top.outlands.mod_of_mending.compat.transformer.loliasm.LoliFMLCallHookTra
 import top.outlands.mod_of_mending.compat.transformer.loliasm.LoliReflectorTransformer;
 import top.outlands.mod_of_mending.compat.transformer.loliasm.ModIdentifierTransformer;
 import top.outlands.mod_of_mending.compat.transformer.mc4.TransformEntityLivingTransformer;
+import top.outlands.mod_of_mending.compat.transformer.mixin.MixinClassTransformer;
+import top.outlands.mod_of_mending.compat.transformer.mixin.serverresourceloader.CraftingHelperMixinPatch;
 import top.outlands.mod_of_mending.compat.transformer.mobends.ConnectionHelperTransformation;
 import top.outlands.mod_of_mending.compat.transformer.moreplayermodels.ClientEventHandlerTransformer;
 import top.outlands.mod_of_mending.compat.transformer.moresoundconfig.SoundDevicesTransformer;
@@ -546,5 +548,8 @@ public class TransformerHelper {
                 new FinalStripperTransformer(ModOfMendingConfig.finalRemovingTargets),
                 ModOfMendingConfig.finalRemovingTargets.keySet().toArray(new String[0]));
         }
+        // The one patch that has to be a regular transformer: Mixin reads a mixin class through the regular chain
+        // and keeps what it read, so an explicit transformer would only ever see the class after Mixin is done with it.
+        TransformerDelegate.registerTransformer(new MixinClassTransformer(new CraftingHelperMixinPatch()));
     }
 }
