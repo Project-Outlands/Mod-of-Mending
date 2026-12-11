@@ -83,7 +83,7 @@ unimined.minecraft {
                 at(*accessTransformerLocations)
             }
         }
-        loader "2026.11.28-3"
+        loader "2026.12.11-2"
         runs.all {
             systemProperty("outlands.dev.mixin", "${mod_id}.mixin.json,${mod_id}.performance.mixin.json")
             args += ['--username', minecraft_username]

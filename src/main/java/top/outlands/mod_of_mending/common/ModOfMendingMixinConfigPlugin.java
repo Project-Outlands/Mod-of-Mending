@@ -59,6 +59,7 @@ public class ModOfMendingMixinConfigPlugin implements IMixinConfigPlugin {
             case "darktheme" -> ModOfMendingConfig.modPatchConfig.enableDarkTheme;
             case "creativecore" -> ModOfMendingConfig.modPatchConfig.enableCreativeCore;
             case "enderutils" -> ModOfMendingConfig.modPatchConfig.enableEnderUtilities;
+            case "prelude" -> ModOfMendingConfig.modPatchConfig.enablePreludePatch;
             default -> true;
         };
     }

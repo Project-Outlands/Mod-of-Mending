@@ -172,6 +172,8 @@ dependencies {
 
     //Ender Utilities
     modImplementation 'curse.maven:ender-utilities-224320:2977010'
+    
+    modImplementation 'curse.maven:prelude-1040479:10106565'
 
     implementation 'org.jetbrains.kotlin:kotlin-stdlib:2.3.10'
 
