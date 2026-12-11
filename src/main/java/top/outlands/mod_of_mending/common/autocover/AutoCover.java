@@ -8,6 +8,9 @@ import net.minecraftforge.common.config.Configuration;
 import net.minecraftforge.common.config.Property;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.objectweb.asm.ClassReader;
+import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.MethodNode;
 import top.outlands.mod_of_mending.Reference;
 import top.outlands.mod_of_mending.config.ModOfMendingConfig;
 
@@ -87,6 +90,16 @@ public final class AutoCover {
     private static final Pattern NO_ARG_CONSTRUCTOR_CLASS = Pattern.compile(
             "(?:Class (?:class )?|Event type )([\\w$.]+) "
                     + "(?:has no parameterless constructor|overrides getListenerList)");
+    /**
+     * The class a {@code NoSuchMethodException} names when {@code Class.getConstructor()} finds no public
+     * no-argument constructor: {@code <name>.<init>()}.
+     *
+     * <p>The JDK words this one, so it says it about any class and not only about event classes - which is why the
+     * rule still has to see that the class is an event before it names it.
+     */
+    private static final Pattern NO_ARG_CONSTRUCTOR_REFLECTED = Pattern.compile("^([\\w$.]+)\\.\\<init\\>\\(\\)$");
+    /** What every event class derives from, in internal name form. */
+    private static final String EVENT_CLASS = "net/minecraftforge/fml/common/eventhandler/Event";
 
     private static final Map<Integer, String> HANDLED = new ConcurrentHashMap<>();
 
@@ -140,10 +153,12 @@ public final class AutoCover {
                     d -> d.is("NullPointerException"),
                     UniversalPatch.SCRIPT_ENGINE),
             // An event class that only has an argument-taking constructor: the registry that instantiates it and
-            // the event bus that probes it both ask for a public no-arg one and refuse the class by name.
+            // the event bus that probes it both ask for a public no-arg one and refuse the class by name, and so does
+            // anything else that goes through Class.getConstructor() - which refuses in the JDK's own words.
             CrashRule.auto("no_arg_constructor", "event class without a public no-arg constructor",
                     d -> d.says("has no parameterless constructor")
-                            || d.says("declares no public no-arg constructor"),
+                            || d.says("declares no public no-arg constructor")
+                            || (d.is("NoSuchMethodException") && d.says(".<init>()")),
                     UniversalPatch.NO_ARG_CONSTRUCTOR,
                     AutoCover::noArgConstructorClass),
             CrashRule.hint("inaccessible_module", "module does not open the package",
@@ -245,8 +260,9 @@ public final class AutoCover {
                 }
                 continue; // cannot prove this patch applies; give a later rule a chance
             }
-            AddResult result = add(rule.patch(), culprit);
-            LOGGER.warn("[AutoCover] shape '{}' -> class {}, patch '{}': {}", rule.id(), culprit, rule.patch().key,
+            List<String> culprits = culprits(rule, culprit);
+            AddResult result = add(rule.patch(), culprits);
+            LOGGER.warn("[AutoCover] shape '{}' -> class {}, patch '{}': {}", rule.id(), culprits, rule.patch().key,
                     result);
             return switch (result) {
                 case ADDED -> report(rule, diagnosis,
@@ -382,8 +398,94 @@ public final class AutoCover {
             if (matcher.find()) {
                 return matcher.group(1);
             }
+            Matcher reflected = NO_ARG_CONSTRUCTOR_REFLECTED.matcher(message.trim());
+            if (reflected.matches() && isEventClass(reflected.group(1))) {
+                return reflected.group(1);
+            }
         }
         return null;
+    }
+
+    /**
+     * Whether {@code className} derives from the loader's event class, read from the raw class files: loading the
+     * class to ask would run every transformer over it in the middle of deciding what to patch.
+     */
+    private static boolean isEventClass(String className) {
+        String current = className;
+        for (int depth = 0; current != null && depth < 32; depth++) {
+            byte[] raw = readRawClass(current);
+            if (raw == null) {
+                return false;
+            }
+            String superName = superNameOf(raw);
+            if (EVENT_CLASS.equals(superName)) {
+                return true;
+            }
+            current = superName == null ? null : superName.replace('/', '.');
+        }
+        return false;
+    }
+
+    private static String superNameOf(byte[] raw) {
+        try {
+            return new ClassReader(raw).getSuperName();
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /**
+     * The classes a no-arg constructor has to be added to for {@code culprit} to end up with one: itself, and every
+     * superclass up to the first that has a no-argument constructor of its own.
+     *
+     * <p>A constructor the patch adds calls {@code super()}, and that has to exist as well. On the loader this patch
+     * exists for, every event class used to be given one when it was loaded, which is why a crash only ever names
+     * the class at the bottom of such a chain.
+     */
+    private static List<String> withSuperclasses(String culprit) {
+        List<String> chain = new ArrayList<>();
+        chain.add(culprit);
+        String current = culprit;
+        for (int depth = 0; depth < 32; depth++) {
+            byte[] raw = readRawClass(current);
+            if (raw == null) {
+                break;
+            }
+            String superName = superNameOf(raw);
+            if (superName == null) {
+                break;
+            }
+            String superclass = superName.replace('/', '.');
+            byte[] superRaw = readRawClass(superclass);
+            if (superRaw == null || !UniversalPatch.NO_ARG_CONSTRUCTOR.wouldRewrite(superRaw)) {
+                break; // it has a public no-arg constructor already
+            }
+            chain.add(superclass);
+            if (hasNoArgConstructor(superRaw)) {
+                break; // the patch only makes it public, and its own super() call is already valid
+            }
+            current = superclass;
+        }
+        return chain;
+    }
+
+    private static boolean hasNoArgConstructor(byte[] raw) {
+        try {
+            ClassNode node = new ClassNode();
+            new ClassReader(raw).accept(node, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+            for (MethodNode method : node.methods) {
+                if (method.name.equals("<init>") && method.desc.equals("()V")) {
+                    return true;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
+    /** The classes to put into the patch's list for one culprit: the culprit, or with its superclasses for a patch that adds a constructor. */
+    private static List<String> culprits(CrashRule rule, String culprit) {
+        return rule.patch() == UniversalPatch.NO_ARG_CONSTRUCTOR ? withSuperclasses(culprit) : List.of(culprit);
     }
 
     private static boolean isFramework(String className) {
@@ -419,7 +521,7 @@ public final class AutoCover {
      * Writes the class into the {@code custom_config} patch layer rather than into the generated config, so the entry
      * is reversible by deleting a line and survives a modpack update of {@code config/}.
      */
-    private static synchronized AddResult add(UniversalPatch patch, String className) {
+    private static synchronized AddResult add(UniversalPatch patch, List<String> classNames) {
         try {
             Set<String> values = new LinkedHashSet<>();
             // The user's own file wins whenever it already has the key: a list that was emptied on purpose must stay
@@ -428,13 +530,16 @@ public final class AutoCover {
             List<String> fromMain = readListOrNull(mainConfigFile(), patch.key);
             values.addAll(fromMain != null ? fromMain : Arrays.asList(patch.values()));
             values.addAll(readList(patchFile(), patch.key));
-            if (values.contains(className)) {
+            boolean changed = false;
+            for (String className : classNames) {
+                changed |= values.add(className);
+            }
+            if (!changed) {
                 return AddResult.PRESENT;
             }
-            values.add(className);
             return writeList(patch, values.toArray(new String[0])) ? AddResult.ADDED : AddResult.FAILED;
         } catch (Throwable t) {
-            LOGGER.error("[AutoCover] could not add {} to {}", className, patch.key, t);
+            LOGGER.error("[AutoCover] could not add {} to {}", classNames, patch.key, t);
             return AddResult.FAILED;
         }
     }
@@ -560,8 +665,9 @@ public final class AutoCover {
             if (culprit == null) {
                 continue;
             }
-            AddResult result = add(rule.patch(), culprit);
-            LOGGER.warn("[AutoCover] replay shape '{}' -> class {}, patch '{}': {}", rule.id(), culprit,
+            List<String> culprits = culprits(rule, culprit);
+            AddResult result = add(rule.patch(), culprits);
+            LOGGER.warn("[AutoCover] replay shape '{}' -> class {}, patch '{}': {}", rule.id(), culprits,
                     rule.patch().key, result);
             return result == AddResult.ADDED;
         }
