@@ -42,6 +42,7 @@
         "lockdown.GuiMainMenuTweakedMixin",
         "mcjty.AbstractContainerWidgetMixin",
         "mcjty.SliderMixin",
+        "xaerolib.GuiSettingsMixin",
         "xaerominimap.GuiAddWaypointMixin"
     ],
     "server": [],
